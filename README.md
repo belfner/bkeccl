@@ -360,6 +360,10 @@ uv run pytest -q
 The test suite requires a usable CUDA device; it aborts with a clear error if
 none is visible.
 
+## License
+
+MIT License - see [LICENSE](LICENSE).
+
 ## Citation
 
 ```bibtex
