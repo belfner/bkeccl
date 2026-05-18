@@ -10,19 +10,13 @@ partition-invariant comparator.
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
+import cupy
 import numpy as np
 import pytest
 
+import bkeccl
 
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 
 pytestmark = pytest.mark.gpu
 

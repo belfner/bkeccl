@@ -9,19 +9,13 @@ rejects mis-specified buffers rather than silently copying.
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
+import cupy
 import numpy as np
 import pytest
 
+import bkeccl
 
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 
 pytestmark = pytest.mark.gpu
 
@@ -45,7 +39,7 @@ def test_buffer_returned_by_identity_and_correct(cuda_device, algorithm) -> None
     no_buffer = cupy.asnumpy(bkeccl.ccl(device_image, algorithm=algorithm, output_mode="raw"))
 
     buffer = cupy.empty((40, 41), dtype=cupy.int32)
-    returned = bkeccl.ccl(device_image, buffer, algorithm=algorithm, output_mode="raw")
+    returned = bkeccl.ccl(device_image, algorithm=algorithm, output_mode="raw", label_output=buffer)
     assert returned.data.ptr == buffer.data.ptr
     np.testing.assert_array_equal(cupy.asnumpy(returned), no_buffer)
 
@@ -67,10 +61,10 @@ def test_garbage_prefilled_buffer_fully_overwritten(cuda_device, algorithm) -> N
     curr = _ccl_lib.random_image((50, 51), 0.3, "rectangles", seed=3)
 
     buffer = cupy.empty((50, 51), dtype=cupy.int32)
-    bkeccl.ccl(_ccl_lib.to_device(prev, "uint8"), buffer, algorithm=algorithm, output_mode="raw")
+    bkeccl.ccl(_ccl_lib.to_device(prev, "uint8"), algorithm=algorithm, output_mode="raw", label_output=buffer)
 
     produced = cupy.asnumpy(
-        bkeccl.ccl(_ccl_lib.to_device(curr, "uint8"), buffer, algorithm=algorithm, output_mode="raw")
+        bkeccl.ccl(_ccl_lib.to_device(curr, "uint8"), algorithm=algorithm, output_mode="raw", label_output=buffer)
     )
     _ccl_lib.assert_same_partition(
         produced,
@@ -95,7 +89,7 @@ def test_wrong_shape_buffer_rejected(cuda_device, bad_shape) -> None:
     device_image = cupy.zeros((32, 32), dtype=cupy.uint8)
     buffer = cupy.empty(bad_shape, dtype=cupy.int32)
     with pytest.raises(ValueError):
-        bkeccl.ccl(device_image, buffer)
+        bkeccl.ccl(device_image, label_output=buffer)
 
 
 def test_non_contiguous_buffer_rejected(cuda_device) -> None:
@@ -111,7 +105,7 @@ def test_non_contiguous_buffer_rejected(cuda_device) -> None:
     buffer = cupy.empty((16, 32), dtype=cupy.int32)[:, ::2]
     assert not buffer.flags.c_contiguous
     with pytest.raises(ValueError, match="C-contiguous"):
-        bkeccl.ccl(device_image, buffer)
+        bkeccl.ccl(device_image, label_output=buffer)
 
 
 @pytest.mark.parametrize("bad_dtype", [cupy.int64, cupy.float32], ids=["int64", "float32"])
@@ -129,4 +123,4 @@ def test_wrong_dtype_buffer_rejected(cuda_device, bad_dtype) -> None:
     device_image = cupy.zeros((8, 8), dtype=cupy.uint8)
     buffer = cupy.empty((8, 8), dtype=bad_dtype)
     with pytest.raises(ValueError, match="int32"):
-        bkeccl.ccl(device_image, buffer)
+        bkeccl.ccl(device_image, label_output=buffer)

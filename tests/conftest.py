@@ -1,16 +1,13 @@
 """
-Shared fixtures and the GPU gate guard for the bkeccl test suite.
+Shared fixtures and the mandatory GPU gate for the bkeccl test suite.
 
-bkeccl labels on the CUDA device through CuPy, so every functional test
-needs a usable GPU. When ``BKECCL_REQUIRE_GPU=1`` is set (CI / a release
-gate), "no usable CUDA device" becomes a hard session failure so a
-mis-provisioned runner cannot silently pass with zero GPU tests. A local
-run without that variable skips GPU tests instead.
+bkeccl labels on the CUDA device through CuPy, so every test needs a usable
+GPU. A run with no usable CUDA device is a hard session failure raised at
+configure time, so a mis-provisioned runner aborts with a non-zero exit
+instead of silently passing with zero GPU tests.
 """
 
 from __future__ import annotations
-
-import os
 
 import pytest
 
@@ -38,21 +35,9 @@ def _cuda_available() -> bool:
         return False
 
 
-def _require_gpu() -> bool:
-    """
-    Return whether the run demands a GPU (a release gate sets this).
-
-    Returns
-    -------
-    bool
-        True if ``BKECCL_REQUIRE_GPU`` is exactly ``"1"``.
-    """
-    return os.environ.get("BKECCL_REQUIRE_GPU", "") == "1"
-
-
 def pytest_configure(config: pytest.Config) -> None:
     """
-    Hard-fail the session when a GPU is required but unavailable.
+    Hard-fail the session when no usable CUDA device is available.
 
     Parameters
     ----------
@@ -62,13 +47,12 @@ def pytest_configure(config: pytest.Config) -> None:
     Raises
     ------
     pytest.UsageError
-        When ``BKECCL_REQUIRE_GPU=1`` and no usable CUDA device is
-        visible. Raised at configure time so the whole run aborts with a
-        non-zero exit rather than skipping silently.
+        When no usable CUDA device is visible to CuPy. Raised at configure
+        time so the whole run aborts with a non-zero exit.
     """
-    if _require_gpu() and not _cuda_available():
+    if not _cuda_available():
         state = "cupy import failed" if cupy is None else "no CUDA device visible to cupy"
-        raise pytest.UsageError(f"BKECCL_REQUIRE_GPU=1 but {state}. Refusing to run without a GPU.")
+        raise pytest.UsageError(f"{state}. bkeccl's test suite requires a GPU.")
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -90,12 +74,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """
-    Enable slow tests when opted in or required, then skip GPU tests locally.
-
-    Slow tests run when ``--run-slow`` is passed or when the GPU gate is
-    active (``BKECCL_REQUIRE_GPU=1``); otherwise they are deselected. The
-    GPU skip is only reached when a GPU is not required (a required but
-    absent GPU already aborted in ``pytest_configure``).
+    Deselect slow tests unless ``--run-slow`` is passed.
 
     Parameters
     ----------
@@ -104,30 +83,22 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     items : list[pytest.Item]
         Collected test items, modified in place.
     """
-    if not config.getoption("--run-slow") and not _require_gpu():
-        skip_slow = pytest.mark.skip(reason="slow test; pass --run-slow to enable")
-        for item in items:
-            if "slow" in item.keywords:
-                item.add_marker(skip_slow)
-
-    if _cuda_available():
+    if config.getoption("--run-slow"):
         return
-    skip_gpu = pytest.mark.skip(reason="no CUDA device; set BKECCL_REQUIRE_GPU=1 to make this a hard failure")
+    skip_slow = pytest.mark.skip(reason="slow test; pass --run-slow to enable")
     for item in items:
-        if "gpu" in item.keywords:
-            item.add_marker(skip_gpu)
+        if "slow" in item.keywords:
+            item.add_marker(skip_slow)
 
 
 @pytest.fixture
 def cuda_device() -> int:
     """
-    Provide the default CUDA device id, skipping when none is available.
+    Provide the default CUDA device id.
 
     Returns
     -------
     int
         The default CUDA device index (0).
     """
-    if not _cuda_available():
-        pytest.skip("no CUDA device available")
     return 0

@@ -13,17 +13,10 @@ bridge and fails here.
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
 import numpy as np
 import pytest
 
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl  # noqa: F401
-else:
-    bkeccl = pytest.importorskip("bkeccl")
 
 pytestmark = pytest.mark.gpu
 
@@ -79,7 +72,7 @@ def test_exhaustive_3x3_matches_scipy(cuda_device, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     algorithm : str
         ``"bke_ic"`` or ``"bke"``.
     """
@@ -105,7 +98,7 @@ def test_odd_corner_bridge_construction(cuda_device, shape, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     shape : tuple[int, int]
         Odd/odd image shape.
     algorithm : str

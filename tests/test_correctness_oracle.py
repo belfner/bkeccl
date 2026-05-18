@@ -13,16 +13,9 @@ each other.
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
 import pytest
 
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl  # noqa: F401
-else:
-    bkeccl = pytest.importorskip("bkeccl")
 
 pytestmark = pytest.mark.gpu
 
@@ -42,7 +35,7 @@ def test_parity_classes_match_scipy(cuda_device, shape, dtype, algorithm) -> Non
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     shape : tuple[int, int]
         Image shape spanning the parity classes.
     dtype : str
@@ -67,7 +60,7 @@ def test_density_sweep_match_scipy(cuda_device, density, shape, seed, algorithm)
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     density : float
         Foreground fraction.
     shape : tuple[int, int]
@@ -93,7 +86,7 @@ def test_structured_generators_match_cc3d(cuda_device, kind, seed, algorithm) ->
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     kind : str
         Structured generator kind.
     seed : int
@@ -116,7 +109,7 @@ def test_scipy_and_cc3d_agree_with_labeler(cuda_device, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     algorithm : str
         ``"bke_ic"`` or ``"bke"``.
     """

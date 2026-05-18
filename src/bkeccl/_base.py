@@ -169,30 +169,32 @@ def _validate_label_output(label_output: cupy.ndarray, input_data: cupy.ndarray)
 @overload
 def ccl(
     input_data: cupy.ndarray,
-    label_output: cupy.ndarray | None = ...,
     algorithm: Literal["bke", "bke_ic"] = ...,
     dimensionality: Literal["2D", "3D"] = ...,
     output_mode: Literal["dense"] = ...,
+    *,
+    label_output: cupy.ndarray | None = ...,
 ) -> tuple[cupy.ndarray, cupy.ndarray]: ...
 
 
 @overload
 def ccl(
     input_data: cupy.ndarray,
-    label_output: cupy.ndarray | None = ...,
     algorithm: Literal["bke", "bke_ic"] = ...,
     dimensionality: Literal["2D", "3D"] = ...,
     *,
     output_mode: Literal["raw"],
+    label_output: cupy.ndarray | None = ...,
 ) -> cupy.ndarray: ...
 
 
 def ccl(
     input_data: cupy.ndarray,
-    label_output: cupy.ndarray | None = None,
     algorithm: Literal["bke", "bke_ic"] = "bke",
     dimensionality: Literal["2D", "3D"] = "2D",
     output_mode: Literal["dense", "raw"] = "dense",
+    *,
+    label_output: cupy.ndarray | None = None,
 ) -> cupy.ndarray | tuple[cupy.ndarray, cupy.ndarray]:
     """
     Label connected components of a 2D or 3D image with the BKE algorithm.
@@ -213,11 +215,6 @@ def ccl(
         a Triton GPU tensor) is imported zero-copy. ``bool``/``uint8`` are
         used directly (``bool`` via a zero-copy view); other dtypes are
         reduced to their non-zero mask.
-    label_output : cupy.ndarray, optional
-        Pre-allocated C-contiguous ``int32`` buffer with the same shape as
-        ``input_data``. When given, it is written in place and the result
-        aliases it (the pre-allocated fast path). When ``None``, an output
-        buffer is allocated.
     algorithm : {"bke", "bke_ic"}, optional
         BKE variant; ``"bke_ic"`` uses inline path compression. Default
         ``"bke"``.
@@ -227,6 +224,11 @@ def ccl(
     output_mode : {"dense", "raw"}, optional
         ``"raw"`` returns the native sparse root-raster ids. ``"dense"``
         renumbers components to ``1..N`` on device. Default ``"dense"``.
+    label_output : cupy.ndarray, optional
+        Keyword-only. Pre-allocated C-contiguous ``int32`` buffer with the
+        same shape as ``input_data``. When given, it is written in place and
+        the result aliases it (the pre-allocated fast path). When ``None``,
+        an output buffer is allocated.
 
     Returns
     -------

@@ -4,24 +4,18 @@ Numerical / scale tests.
 Large and deliberately odd images, very many components, the
 atomic-union contention path, and repeated-run determinism at scale.
 Module is ``slow``-marked and opt-in via ``--run-slow`` so the default
-fast run skips it; the GPU gate enables it.
+fast run skips it.
 """
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
+import cupy
 import numpy as np
 import pytest
 
+import bkeccl
 
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 
 pytestmark = [pytest.mark.gpu, pytest.mark.slow]
 
@@ -125,5 +119,5 @@ def test_determinism_at_scale(cuda_device, algorithm) -> None:
 
     buffer = cupy.empty((2049, 2048), dtype=cupy.int32)
     for _ in range(3):
-        reused = bkeccl.ccl(device_image, buffer, algorithm=algorithm, output_mode="raw")
+        reused = bkeccl.ccl(device_image, algorithm=algorithm, output_mode="raw", label_output=buffer)
         assert bool(cupy.array_equal(reused, first))

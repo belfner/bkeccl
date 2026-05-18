@@ -11,21 +11,13 @@ accept 3D label volumes while still rejecting ill-formed ones.
 
 from __future__ import annotations
 
-import os
-
+import cupy
 import pytest
-
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 
 from bkeccl import (  # noqa: E402
     ccl,
-    masks,
+    ccl_masks,
+    masks_from_labels,
 )
 
 
@@ -58,7 +50,7 @@ def test_masks_from_labels_matches_broadcast(
     vol = _volume(shape, density, seed=1)
     dense, count = ccl(vol, algorithm=algorithm, dimensionality="3D", output_mode="dense")
 
-    out = masks.masks_from_labels(dense, count)
+    out = masks_from_labels(dense, count)
     ref = _reference(dense, int(count))
 
     assert out.shape == (int(count), *shape)
@@ -76,7 +68,7 @@ def test_ccl_masks_matches_broadcast(
     vol = _volume(shape, density, seed=2)
     dense, count = ccl(vol.copy(), algorithm=algorithm, dimensionality="3D", output_mode="dense")
 
-    out = masks.ccl_masks(vol, algorithm=algorithm, dimensionality="3D")
+    out = ccl_masks(vol, algorithm=algorithm, dimensionality="3D")
     ref = _reference(dense, int(count))
 
     assert out.shape == (int(count), *shape)
@@ -89,7 +81,7 @@ def test_ccl_masks_accepts_preallocated_label_buffer(cuda_device: int) -> None:
     vol = _volume(shape, density=0.5, seed=3)
     label_buf = cupy.empty(shape, dtype=cupy.int32)
 
-    out = masks.ccl_masks(vol, label_buf, dimensionality="3D")
+    out = ccl_masks(vol, dimensionality="3D", label_output=label_buf)
     dense, count = ccl(vol.copy(), dimensionality="3D", output_mode="dense")
     assert bool((out == _reference(dense, int(count))).all())
 
@@ -99,7 +91,7 @@ def test_empty_foreground_yields_zero_component_stack(cuda_device: int) -> None:
     shape = (8, 6, 4)
     vol = cupy.zeros(shape, dtype=cupy.uint8)
 
-    out = masks.ccl_masks(vol, dimensionality="3D")
+    out = ccl_masks(vol, dimensionality="3D")
     assert out.shape == (0, *shape)
     assert out.dtype == cupy.bool_
 
@@ -110,6 +102,6 @@ def test_masks_from_labels_accepts_3d_host_int_count(cuda_device: int) -> None:
     dense, count = ccl(vol, dimensionality="3D", output_mode="dense")
     n = int(count)
 
-    out = masks.masks_from_labels(dense, n)
+    out = masks_from_labels(dense, n)
     assert out.shape == (n, 9, 12, 7)
     assert bool((out == _reference(dense, n)).all())

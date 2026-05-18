@@ -103,9 +103,10 @@ def masks_from_labels(dense_labels: cupy.ndarray, count: int | cupy.ndarray) -> 
 
 def ccl_masks(
     input_data: cupy.ndarray,
-    label_output: cupy.ndarray | None = None,
     algorithm: Literal["bke", "bke_ic"] = "bke",
     dimensionality: Literal["2D", "3D"] = "2D",
+    *,
+    label_output: cupy.ndarray | None = None,
 ) -> cupy.ndarray:
     """
     Label a 2D or 3D image and return its per-component boolean masks.
@@ -121,16 +122,16 @@ def ccl_masks(
         2D ``(H, W)`` or 3D ``(D, H, W)`` image on the current CUDA device;
         non-zero entries are foreground. ``bool``/``uint8`` are used
         directly; other dtypes are reduced to their non-zero mask.
-    label_output : cupy.ndarray, optional
-        Pre-allocated C-contiguous ``int32`` buffer with the same shape as
-        ``input_data``, used as the dense-labeling scratch. When ``None``,
-        it is allocated.
     algorithm : {"bke", "bke_ic"}, optional
         BKE variant; ``"bke_ic"`` uses inline path compression. Default
         ``"bke"``.
     dimensionality : {"2D", "3D"}, optional
         Image dimensionality; must match ``input_data.ndim``. Default
         ``"2D"``.
+    label_output : cupy.ndarray, optional
+        Keyword-only. Pre-allocated C-contiguous ``int32`` buffer with the
+        same shape as ``input_data``, used as the dense-labeling scratch.
+        When ``None``, it is allocated.
 
     Returns
     -------
@@ -149,10 +150,10 @@ def ccl_masks(
     """
     dense_labels, count = ccl(
         input_data,
-        label_output,
         algorithm,
         dimensionality,
         output_mode="dense",
+        label_output=label_output,
     )
     onehot = _ONEHOT_BY_NDIM[dense_labels.ndim]
     return onehot(dense_labels, _resolve_count(count))

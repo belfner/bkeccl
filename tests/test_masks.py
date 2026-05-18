@@ -11,21 +11,13 @@ ill-formed label maps.
 
 from __future__ import annotations
 
-import os
-
+import cupy
 import pytest
-
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 
 from bkeccl import (  # noqa: E402
     ccl,
-    masks,
+    ccl_masks,
+    masks_from_labels,
 )
 
 
@@ -58,7 +50,7 @@ def test_masks_from_labels_matches_broadcast(
     img = _image(shape, density, seed=1)
     dense, count = ccl(img, algorithm=algorithm, output_mode="dense")
 
-    out = masks.masks_from_labels(dense, count)
+    out = masks_from_labels(dense, count)
     ref = _reference(dense, int(count))
 
     assert out.shape == (int(count), *shape)
@@ -74,7 +66,7 @@ def test_ccl_masks_matches_broadcast(shape: tuple[int, int], density: float, alg
     img = _image(shape, density, seed=2)
     dense, count = ccl(img.copy(), algorithm=algorithm, output_mode="dense")
 
-    out = masks.ccl_masks(img, algorithm=algorithm)
+    out = ccl_masks(img, algorithm=algorithm)
     ref = _reference(dense, int(count))
 
     assert out.shape == (int(count), *shape)
@@ -87,7 +79,7 @@ def test_ccl_masks_accepts_preallocated_label_buffer(cuda_device: int) -> None:
     img = _image(shape, density=0.5, seed=3)
     label_buf = cupy.empty(shape, dtype=cupy.int32)
 
-    out = masks.ccl_masks(img, label_buf)
+    out = ccl_masks(img, label_output=label_buf)
     dense, count = ccl(img.copy(), output_mode="dense")
     assert bool((out == _reference(dense, int(count))).all())
 
@@ -97,7 +89,7 @@ def test_empty_foreground_yields_zero_component_stack(cuda_device: int) -> None:
     shape = (32, 48)
     img = cupy.zeros(shape, dtype=cupy.uint8)
 
-    out = masks.ccl_masks(img)
+    out = ccl_masks(img)
     assert out.shape == (0, *shape)
     assert out.dtype == cupy.bool_
 
@@ -108,7 +100,7 @@ def test_masks_from_labels_accepts_host_int_count(cuda_device: int) -> None:
     dense, count = ccl(img, output_mode="dense")
     n = int(count)
 
-    out = masks.masks_from_labels(dense, n)
+    out = masks_from_labels(dense, n)
     assert out.shape == (n, 64, 64)
     assert bool((out == _reference(dense, n)).all())
 
@@ -126,4 +118,4 @@ def test_masks_from_labels_accepts_host_int_count(cuda_device: int) -> None:
 def test_masks_from_labels_rejects_bad_input(labels: object, count: int, exc: type[Exception]) -> None:
     """The validated surface rejects ill-formed label maps and counts."""
     with pytest.raises(exc):
-        masks.masks_from_labels(labels, count)
+        masks_from_labels(labels, count)

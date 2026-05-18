@@ -13,17 +13,8 @@ memoizes per argument set.
 
 from __future__ import annotations
 
-import os
-
+import cupy
 import pytest
-
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 
 from bkeccl import (  # noqa: E402
     ccl,

@@ -10,17 +10,10 @@ behaviors of the block labeler.
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
 import numpy as np
 import pytest
 
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl  # noqa: F401
-else:
-    bkeccl = pytest.importorskip("bkeccl")
 
 pytestmark = pytest.mark.gpu
 
@@ -37,7 +30,7 @@ def test_fixed_fixture_matches_reference(cuda_device, image, dtype, algorithm) -
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     image : np.ndarray
         A catalogued deterministic image.
     dtype : str
@@ -62,7 +55,7 @@ def test_all_2x2_block_patterns(cuda_device, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     algorithm : str
         ``"bke_ic"`` or ``"bke"``.
     """
@@ -85,7 +78,7 @@ def test_bottom_right_oddodd_corner_not_dropped(cuda_device, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     algorithm : str
         ``"bke_ic"`` or ``"bke"``.
     """

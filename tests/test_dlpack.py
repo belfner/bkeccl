@@ -1,8 +1,8 @@
 """
 DLPack input interop for the public surfaces.
 
-:func:`bkeccl.ccl`, :func:`bkeccl.masks.ccl_masks`, and
-:func:`bkeccl.masks.masks_from_labels` accept any GPU-resident object
+:func:`bkeccl.ccl`, :func:`bkeccl.ccl_masks`, and
+:func:`bkeccl.masks_from_labels` accept any GPU-resident object
 exposing the DLPack protocol (the Triton / framework interop path),
 importing it zero-copy and producing results identical to passing the
 equivalent :class:`cupy.ndarray`. Host-resident and non-DLPack inputs are
@@ -11,22 +11,14 @@ rejected with ``TypeError`` rather than silently staged onto the device.
 
 from __future__ import annotations
 
-import os
-
+import cupy
 import numpy as np
 import pytest
 
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
-
 from bkeccl import (  # noqa: E402
     ccl,
-    masks,
+    ccl_masks,
+    masks_from_labels,
 )
 
 
@@ -64,9 +56,9 @@ def test_ccl_accepts_dlpack_input(cuda_device: int) -> None:
 def test_ccl_masks_accepts_dlpack_input(cuda_device: int) -> None:
     """``ccl_masks`` consumes a DLPack GPU tensor end to end."""
     img = _image((200, 352), density=0.5, seed=2)
-    ref = masks.ccl_masks(img.copy())
+    ref = ccl_masks(img.copy())
 
-    out = masks.ccl_masks(_DLPackProxy(img))
+    out = ccl_masks(_DLPackProxy(img))
     assert out.shape == ref.shape
     assert bool((out == ref).all())
 
@@ -76,8 +68,8 @@ def test_masks_from_labels_accepts_dlpack_input(cuda_device: int) -> None:
     img = _image((128, 96), density=0.5, seed=3)
     dense, count = ccl(img, output_mode="dense")
 
-    out = masks.masks_from_labels(_DLPackProxy(dense), int(count))
-    ref = masks.masks_from_labels(dense, int(count))
+    out = masks_from_labels(_DLPackProxy(dense), int(count))
+    ref = masks_from_labels(dense, int(count))
     assert bool((out == ref).all())
 
 

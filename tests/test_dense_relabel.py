@@ -13,20 +13,12 @@ degenerate inputs are covered.
 
 from __future__ import annotations
 
-import os
-
 import _ccl_lib
+import cupy
 import numpy as np
 import pytest
 
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
-
+import bkeccl
 from bkeccl.backend.twoD import algorithms as _alg  # noqa: E402
 
 
@@ -82,7 +74,7 @@ def test_dense_matches_oracle_and_raw(cuda_device, shape, kind, density, algorit
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     shape : tuple[int, int]
         Image shape spanning parity classes and a medium size.
     kind : str
@@ -114,7 +106,7 @@ def test_low_level_dense_matches_entry_point(cuda_device, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     algorithm : str
         ``"bke_ic"`` or ``"bke"``.
     """
@@ -143,7 +135,7 @@ def test_dense_into_preallocated_buffer(cuda_device, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     algorithm : str
         ``"bke_ic"`` or ``"bke"``.
     """
@@ -151,7 +143,7 @@ def test_dense_into_preallocated_buffer(cuda_device, algorithm) -> None:
     device_image = _ccl_lib.to_device(image, "uint8")
     buffer = cupy.empty((200, 200), dtype=cupy.int32)
 
-    out, count = bkeccl.ccl(device_image, buffer, algorithm=algorithm, output_mode="dense")
+    out, count = bkeccl.ccl(device_image, algorithm=algorithm, output_mode="dense", label_output=buffer)
     assert out.data.ptr == buffer.data.ptr, "dense path must write the supplied buffer in place"
 
     expected = _ccl_lib.scipy_label(image)
@@ -178,7 +170,7 @@ def test_dense_degenerate_inputs(cuda_device, image, algorithm) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     image : np.ndarray
         Degenerate input image.
     algorithm : str

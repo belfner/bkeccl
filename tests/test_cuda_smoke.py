@@ -8,17 +8,10 @@ test_correctness_fixed.py and test_correctness_oracle.py.
 
 from __future__ import annotations
 
-import os
-
+import cupy
 import pytest
 
-
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
+import bkeccl
 
 
 @pytest.mark.gpu
@@ -29,7 +22,7 @@ def test_ccl_raw_smoke(cuda_device) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     """
     x = cupy.zeros((4, 4), dtype=cupy.uint8)
     x[1, 1] = 1
@@ -52,7 +45,7 @@ def test_ccl_dense_smoke(cuda_device) -> None:
     Parameters
     ----------
     cuda_device : int
-        CUDA device fixture; skips when no GPU is available.
+        CUDA device fixture.
     """
     x = cupy.zeros((4, 4), dtype=cupy.uint8)
     x[1, 1] = 1

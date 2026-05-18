@@ -17,18 +17,11 @@ bijection between the induced foreground partitions.
 
 from __future__ import annotations
 
-import os
-
+import cupy
 import numpy as np
 import pytest
 
 
-if os.environ.get("BKECCL_REQUIRE_GPU", "") == "1":
-    import bkeccl
-else:
-    bkeccl = pytest.importorskip("bkeccl")
-
-cupy = pytest.importorskip("cupy")
 cc3d = pytest.importorskip("cc3d")
 
 from bkeccl import ccl  # noqa: E402
@@ -161,7 +154,7 @@ def test_dense_preallocated_buffer(cuda_device: int) -> None:
     vol = _volume(shape, density=0.4, seed=7)
     buf = cupy.empty(shape, dtype=cupy.int32)
 
-    labels, count = ccl(cupy.asarray(vol), buf, dimensionality="3D", output_mode="dense")
+    labels, count = ccl(cupy.asarray(vol), dimensionality="3D", output_mode="dense", label_output=buf)
     assert labels.data.ptr == buf.data.ptr
 
     ref, ref_n = cc3d.connected_components((vol != 0).astype(np.uint8), connectivity=26, return_N=True)

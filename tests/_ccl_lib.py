@@ -260,7 +260,7 @@ def run_cc(
     import bkeccl
 
     device_image = to_device(image, dtype)
-    out = bkeccl.ccl(device_image, label_output, algorithm=algorithm, output_mode="raw")
+    out = bkeccl.ccl(device_image, algorithm=algorithm, output_mode="raw", label_output=label_output)
     return cupy.asnumpy(out)
 
 
