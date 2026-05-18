@@ -18,7 +18,11 @@ except ImportError as exc:
         "other CUDA versions and the bundled-toolkit `[ctk]` extra."
     ) from exc
 
-from bkeccl._base import ccl
+from bkeccl._base import (
+    CCLInput,
+    SupportsDLPack,
+    ccl,
+)
 from bkeccl._masks import (
     ccl_masks,
     masks_from_labels,
@@ -34,4 +38,13 @@ try:
 except PackageNotFoundError:  # Source tree without installed distribution metadata.
     __version__ = "0.0.0+unknown"
 
-__all__ = ["ccl", "ccl_masks", "masks_from_labels", "make_ccl_2D", "make_ccl_3D", "__version__"]
+__all__ = [
+    "ccl",
+    "ccl_masks",
+    "masks_from_labels",
+    "make_ccl_2D",
+    "make_ccl_3D",
+    "SupportsDLPack",
+    "CCLInput",
+    "__version__",
+]

@@ -15,7 +15,10 @@ from collections.abc import Callable
 from typing import (
     Any,
     Literal,
+    Protocol,
+    TypeAlias,
     overload,
+    runtime_checkable,
 )
 
 import cupy
@@ -24,7 +27,33 @@ from bkeccl.backend.threeD import algorithms as _alg3d
 from bkeccl.backend.twoD import algorithms as _alg
 
 
-__all__ = ["ccl"]
+__all__ = ["ccl", "SupportsDLPack", "CCLInput"]
+
+
+@runtime_checkable
+class SupportsDLPack(Protocol):
+    """
+    A GPU tensor exposing the DLPack producer interface.
+
+    This is the structural contract :func:`bkeccl.ccl` actually requires of
+    a non-:class:`cupy.ndarray` input: the two methods the Array API DLPack
+    exchange defines. ``torch.Tensor``, ``jax.Array``, Triton tensors, and
+    other framework device arrays satisfy it structurally with no import
+    dependency on those frameworks. The ``__dlpack__`` capsule is opaque
+    (the producers themselves type it as ``Any``); ``__dlpack_device__``
+    returns the standardized ``(device_type, device_id)`` pair.
+    """
+
+    def __dlpack__(self, *, stream: int | None = ...) -> Any: ...
+
+    def __dlpack_device__(self) -> tuple[int, int]: ...
+
+
+# Public input contract: an on-device cupy array, or any DLPack-exposing
+# GPU tensor (zero-copy imported via cupy.from_dlpack). TypeAlias (rather
+# than the 3.12 `type` statement) keeps this importable on requires-python
+# >=3.10.
+CCLInput: TypeAlias = cupy.ndarray | SupportsDLPack
 
 # (algorithm, output_mode, pre_alloc) -> fast path.
 _DISPATCH_2D: dict[tuple[str, str, bool], Callable[..., Any]] = {
@@ -63,7 +92,7 @@ _DISPATCH_BY_DIM: dict[str, tuple[int, dict[tuple[str, str, bool], Callable[...,
 _DLPACK_CUDA_DEVICE_TYPES = frozenset({2, 13})
 
 
-def _as_cupy(input_data: object) -> cupy.ndarray:
+def _as_cupy(input_data: CCLInput) -> cupy.ndarray:
     """
     Normalize an accepted input to a GPU-resident :class:`cupy.ndarray`.
 
@@ -76,7 +105,7 @@ def _as_cupy(input_data: object) -> cupy.ndarray:
 
     Parameters
     ----------
-    input_data : object
+    input_data : cupy.ndarray or SupportsDLPack
         A :class:`cupy.ndarray`, or any object implementing ``__dlpack__``
         whose ``__dlpack_device__`` reports CUDA device memory.
 
@@ -168,7 +197,7 @@ def _validate_label_output(label_output: cupy.ndarray, input_data: cupy.ndarray)
 
 @overload
 def ccl(
-    input_data: cupy.ndarray,
+    input_data: CCLInput,
     algorithm: Literal["bke", "bke_ic"] = ...,
     dimensionality: Literal["2D", "3D"] = ...,
     output_mode: Literal["dense"] = ...,
@@ -179,7 +208,7 @@ def ccl(
 
 @overload
 def ccl(
-    input_data: cupy.ndarray,
+    input_data: CCLInput,
     algorithm: Literal["bke", "bke_ic"] = ...,
     dimensionality: Literal["2D", "3D"] = ...,
     *,
@@ -189,7 +218,7 @@ def ccl(
 
 
 def ccl(
-    input_data: cupy.ndarray,
+    input_data: CCLInput,
     algorithm: Literal["bke", "bke_ic"] = "bke",
     dimensionality: Literal["2D", "3D"] = "2D",
     output_mode: Literal["dense", "raw"] = "dense",
@@ -208,7 +237,7 @@ def ccl(
 
     Parameters
     ----------
-    input_data : cupy.ndarray
+    input_data : cupy.ndarray or SupportsDLPack
         2D ``(H, W)`` or 3D ``(D, H, W)`` image on the current CUDA device;
         non-zero entries are foreground. A :class:`cupy.ndarray` is used
         directly; any GPU-resident object exposing the DLPack protocol (e.g.

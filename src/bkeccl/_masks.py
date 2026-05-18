@@ -18,6 +18,7 @@ from typing import Literal
 import cupy
 
 from bkeccl._base import (
+    CCLInput,
     _as_cupy,
     ccl,
 )
@@ -61,13 +62,13 @@ def _resolve_count(count: int | cupy.ndarray) -> int:
     return n
 
 
-def masks_from_labels(dense_labels: cupy.ndarray, count: int | cupy.ndarray) -> cupy.ndarray:
+def masks_from_labels(dense_labels: CCLInput, count: int | cupy.ndarray) -> cupy.ndarray:
     """
     Expand a dense label map into a per-component boolean mask stack.
 
     Parameters
     ----------
-    dense_labels : cupy.ndarray
+    dense_labels : cupy.ndarray or SupportsDLPack
         2D ``(H, W)`` or 3D ``(D, H, W)`` ``int32`` map with values in
         ``0..count`` (background 0). A :class:`cupy.ndarray` or GPU-resident
         DLPack tensor; made C-contiguous if needed.
@@ -102,7 +103,7 @@ def masks_from_labels(dense_labels: cupy.ndarray, count: int | cupy.ndarray) -> 
 
 
 def ccl_masks(
-    input_data: cupy.ndarray,
+    input_data: CCLInput,
     algorithm: Literal["bke", "bke_ic"] = "bke",
     dimensionality: Literal["2D", "3D"] = "2D",
     *,
@@ -118,10 +119,12 @@ def ccl_masks(
 
     Parameters
     ----------
-    input_data : cupy.ndarray
+    input_data : cupy.ndarray or SupportsDLPack
         2D ``(H, W)`` or 3D ``(D, H, W)`` image on the current CUDA device;
-        non-zero entries are foreground. ``bool``/``uint8`` are used
-        directly; other dtypes are reduced to their non-zero mask.
+        non-zero entries are foreground. A :class:`cupy.ndarray` is used
+        directly; any GPU-resident object exposing the DLPack protocol is
+        imported zero-copy. ``bool``/``uint8`` are used directly; other
+        dtypes are reduced to their non-zero mask.
     algorithm : {"bke", "bke_ic"}, optional
         BKE variant; ``"bke_ic"`` uses inline path compression. Default
         ``"bke"``.
@@ -143,7 +146,8 @@ def ccl_masks(
     Raises
     ------
     TypeError
-        If ``input_data`` is not a :class:`cupy.ndarray`.
+        If ``input_data`` is neither a :class:`cupy.ndarray` nor a
+        GPU-resident DLPack-exposing tensor.
     ValueError
         If ``dimensionality`` is not ``"2D"``/``"3D"``, ``input_data`` ndim
         does not match it, or ``label_output`` is incompatible.
