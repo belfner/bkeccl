@@ -51,13 +51,11 @@ wheels = [
 name = "bkeccl"
 version = "0.1.0"
 source = { editable = "." }
-dependencies = [
-    { name = "cupy-cuda13x", extra = ["ctk"] },
-]
 
 [package.dev-dependencies]
 dev = [
     { name = "connected-components-3d" },
+    { name = "cupy-cuda13x", extra = ["ctk"] },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -69,11 +67,11 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "cupy-cuda13x", extras = ["ctk"], specifier = ">=14.0.1" }]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "connected-components-3d", specifier = ">=3.28.0" },
+    { name = "cupy-cuda13x", extras = ["ctk"], specifier = ">=14.0.1" },
     { name = "mypy", specifier = ">=1.18.2" },
     { name = "pre-commit", specifier = ">=4.3.0" },
     { name = "pytest", specifier = ">=9.0.3" },

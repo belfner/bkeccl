@@ -7,9 +7,7 @@ authors = [
     { name = "belfner", email = "belfner@belfner.com" }
 ]
 requires-python = ">=3.10"
-dependencies = [
-    "cupy-cuda13x[ctk]>=14.0.1",
-]
+dependencies = []
 
 [build-system]
 requires = ["uv_build>=0.9.4,<0.10.0"]
@@ -89,6 +87,7 @@ markers = [
 [dependency-groups]
 dev = [
     "connected-components-3d>=3.28.0",
+    "cupy-cuda13x[ctk]>=14.0.1",
     "mypy>=1.18.2",
     "pre-commit>=4.3.0",
     "pytest>=9.0.3",
