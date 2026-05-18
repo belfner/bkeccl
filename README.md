@@ -81,7 +81,7 @@ uv add bkeccl
 ### Install from source
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/belfner/bkeccl
 cd bkeccl
 pip install .
 ```
@@ -231,7 +231,7 @@ The runner performs **no input validation** and reuses one process-owned
 output buffer: the caller must uphold the shape/dtype/device contract, and must
 consume or copy the result before the next call. It is **not** thread- or
 stream-safe. Use `ccl` unless you can guarantee that contract. Full contract in
-[`REFERENCE.md`](REFERENCE.md#shape-specialized-runners).
+[`REFERENCE.md`](https://github.com/belfner/bkeccl/blob/master/REFERENCE.md#shape-specialized-runners).
 
 #### Algorithm variants
 
@@ -246,7 +246,7 @@ against it on your workload if variant choice matters.
 ## API Reference
 
 Full per-function signatures, parameters, return types, and raised exceptions
-are in **[`REFERENCE.md`](REFERENCE.md)**.
+are in **[`REFERENCE.md`](https://github.com/belfner/bkeccl/blob/master/REFERENCE.md)**.
 
 ## Algorithm
 

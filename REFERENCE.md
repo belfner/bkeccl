@@ -149,3 +149,11 @@ any bkeccl-compatible non-CuPy input.
 Type alias `cupy.ndarray | SupportsDLPack`: the public input contract for
 `ccl`, `ccl_masks`, and `masks_from_labels`. Annotate your own wrappers with
 this to match the package's accepted input type.
+
+## Version
+
+### `__version__`
+
+Module-level `str` holding the installed package version, resolved from the
+installed distribution metadata via `importlib.metadata`. For a source tree
+without installed metadata it reports `"0.0.0+unknown"`.

@@ -9,9 +9,7 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: '^tests/fixtures/'
       - id: end-of-file-fixer
-        exclude: '^tests/fixtures/'
       - id: check-yaml
       - id: check-json
       - id: check-toml
@@ -62,6 +60,5 @@ exclude: |
       \.pytest_cache/|
       \.mypy_cache/|
       \.ruff_cache/|
-      htmlcov/|
       uv\.lock
   )

@@ -37,9 +37,8 @@ def _resolve_count(count: int | cupy.ndarray) -> int:
     Reduce a component count to a host ``int``.
 
     A device ``count`` (the 0-dim array :func:`bkeccl.ccl` returns in dense
-    mode) forces one device-to-host transfer and the only synchronization
-    on the mask path: the output's leading dimension cannot be sized
-    without it.
+    mode) forces one device-to-host transfer and synchronizes: the
+    output's leading dimension cannot be sized without it.
 
     Parameters
     ----------
@@ -71,10 +70,12 @@ def masks_from_labels(dense_labels: CCLInput, count: int | cupy.ndarray) -> cupy
     dense_labels : cupy.ndarray or SupportsDLPack
         2D ``(H, W)`` or 3D ``(D, H, W)`` ``int32`` map with values in
         ``0..count`` (background 0). A :class:`cupy.ndarray` or GPU-resident
-        DLPack tensor; made C-contiguous if needed.
+        DLPack tensor; made C-contiguous if needed. Its value range is
+        checked on device against ``0..count`` before the scatter, which
+        reads two scalars to host and synchronizes.
     count : int or cupy.ndarray
         Number of components ``N`` (the maximum label value). A device
-        scalar is read to host, which synchronizes once.
+        scalar is read to host, which synchronizes.
 
     Returns
     -------
@@ -88,8 +89,8 @@ def masks_from_labels(dense_labels: CCLInput, count: int | cupy.ndarray) -> cupy
         If ``dense_labels`` is neither a :class:`cupy.ndarray` nor a
         GPU-resident DLPack-exposing tensor.
     ValueError
-        If ``dense_labels`` is not a 2D/3D ``int32`` array, or ``count`` is
-        negative.
+        If ``dense_labels`` is not a 2D/3D ``int32`` array, ``count`` is
+        negative, or ``dense_labels`` holds a value outside ``0..count``.
     """
     dense_labels = _as_cupy(dense_labels)
     onehot = _ONEHOT_BY_NDIM.get(dense_labels.ndim)
@@ -99,7 +100,15 @@ def masks_from_labels(dense_labels: CCLInput, count: int | cupy.ndarray) -> cupy
         raise ValueError(f"dense_labels dtype must be int32, got {dense_labels.dtype}")
 
     n = _resolve_count(count)
-    return onehot(cupy.ascontiguousarray(dense_labels), n)
+    contig = cupy.ascontiguousarray(dense_labels)
+    if contig.size > 0:
+        lo = int(contig.min())
+        hi = int(contig.max())
+        if lo < 0:
+            raise ValueError(f"dense_labels must be non-negative, got minimum {lo}")
+        if hi > n:
+            raise ValueError(f"dense_labels has value {hi} exceeding count {n}")
+    return onehot(contig, n)
 
 
 def ccl_masks(

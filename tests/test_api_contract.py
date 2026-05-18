@@ -147,15 +147,28 @@ def test_non_2d_input_rejected(cuda_device, bad_shape) -> None:
 
 def test_invalid_algorithm_rejected(cuda_device) -> None:
     """
-    An unknown ``algorithm`` is not in the dispatch table (``KeyError``).
+    An unknown ``algorithm`` is rejected with ``ValueError``.
 
     Parameters
     ----------
     cuda_device : int
         CUDA device fixture.
     """
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError, match="algorithm"):
         bkeccl.ccl(cupy.ones((8, 8), dtype=cupy.uint8), algorithm="nope")
+
+
+def test_invalid_output_mode_rejected(cuda_device) -> None:
+    """
+    An unknown ``output_mode`` is rejected with ``ValueError``.
+
+    Parameters
+    ----------
+    cuda_device : int
+        CUDA device fixture.
+    """
+    with pytest.raises(ValueError, match="output_mode"):
+        bkeccl.ccl(cupy.ones((8, 8), dtype=cupy.uint8), output_mode="nope")
 
 
 @pytest.mark.parametrize("algorithm", ["bke_ic", "bke"])

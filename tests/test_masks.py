@@ -112,6 +112,8 @@ def test_masks_from_labels_accepts_host_int_count(cuda_device: int) -> None:
         (cupy.zeros((4, 4, 4, 4), dtype=cupy.int32), 0, ValueError),
         (cupy.zeros((4, 4), dtype=cupy.float32), 0, ValueError),
         (cupy.zeros((4, 4), dtype=cupy.int32), -1, ValueError),
+        (cupy.array([[0, -1], [0, 0]], dtype=cupy.int32), 2, ValueError),
+        (cupy.array([[0, 5], [0, 0]], dtype=cupy.int32), 2, ValueError),
         ("not an array", 0, TypeError),
     ],
 )

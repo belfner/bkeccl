@@ -274,7 +274,9 @@ def ccl(
         GPU-resident DLPack-exposing tensor.
     ValueError
         If ``dimensionality`` is not ``"2D"``/``"3D"``, ``input_data``
-        ndim does not match it, or ``label_output`` is incompatible.
+        ndim does not match it, ``algorithm`` is not ``"bke"``/``"bke_ic"``,
+        ``output_mode`` is not ``"dense"``/``"raw"``, or ``label_output``
+        is incompatible.
     """
     input_data = _as_cupy(input_data)
     if dimensionality not in _DISPATCH_BY_DIM:
@@ -282,6 +284,11 @@ def ccl(
     expected_ndim, dispatch = _DISPATCH_BY_DIM[dimensionality]
     if input_data.ndim != expected_ndim:
         raise ValueError(f"input_data must be {dimensionality} ({expected_ndim}D), got ndim {input_data.ndim}")
+
+    if algorithm not in ("bke", "bke_ic"):
+        raise ValueError(f"algorithm must be 'bke' or 'bke_ic', got {algorithm!r}")
+    if output_mode not in ("dense", "raw"):
+        raise ValueError(f"output_mode must be 'dense' or 'raw', got {output_mode!r}")
 
     if label_output is not None:
         _validate_label_output(label_output, input_data)

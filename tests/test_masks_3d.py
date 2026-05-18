@@ -105,3 +105,20 @@ def test_masks_from_labels_accepts_3d_host_int_count(cuda_device: int) -> None:
     out = masks_from_labels(dense, n)
     assert out.shape == (n, 9, 12, 7)
     assert bool((out == _reference(dense, n)).all())
+
+
+@pytest.mark.parametrize(
+    "labels,count,exc",
+    [
+        (cupy.zeros((4, 4, 4, 4), dtype=cupy.int32), 0, ValueError),
+        (cupy.zeros((4, 4, 4), dtype=cupy.float32), 0, ValueError),
+        (cupy.zeros((4, 4, 4), dtype=cupy.int32), -1, ValueError),
+        (cupy.full((2, 2, 2), -1, dtype=cupy.int32), 2, ValueError),
+        (cupy.full((2, 2, 2), 5, dtype=cupy.int32), 2, ValueError),
+        ("not an array", 0, TypeError),
+    ],
+)
+def test_masks_from_labels_3d_rejects_bad_input(labels: object, count: int, exc: type[Exception]) -> None:
+    """The validated surface rejects ill-formed 3D label volumes and counts."""
+    with pytest.raises(exc):
+        masks_from_labels(labels, count)
